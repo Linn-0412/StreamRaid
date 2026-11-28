@@ -16,6 +16,7 @@ public partial class DevConsole : CanvasLayer
         "credits    エンドロール\n" +
         "win / lose 結果発表(到達 / 全滅)\n" +
         "lobby      参加受付へ戻る\n" +
+        "reset      進み具合(続きから)を消す / reset all で視聴者の記録も\n" +
         "bgm 名前   曲だけ切り替え(lobby / stratum1〜5 / guardian / final_guardian / result / credits)\n" +
         "help       この説明";
 
@@ -70,6 +71,6 @@ public partial class DevConsole : CanvasLayer
         var result = Main.I.DevCommand(parts[0].ToLowerInvariant(), arg);
         _log.Text = $"> {text}\n{result ?? Help}";
         // 場面が変わるコマンドは閉じて見やすく
-        if (parts[0] is "floor" or "credits" or "win" or "lose" or "lobby") { _panel.Visible = false; _input.ReleaseFocus(); }
+        if (parts[0] is "floor" or "credits" or "win" or "lose" or "lobby" or "reset") { _panel.Visible = false; _input.ReleaseFocus(); }
     }
 }

@@ -477,6 +477,14 @@ public partial class Main : Node3D
             case "win": Finish(true); return "結果発表(到達)";
             case "lose": Finish(false); return "結果発表(全滅)";
             case "lobby": EnterLobby(); return "参加受付へ";
+            case "reset":
+                // 進み具合(続きから・クリア回数)を消す。"reset all" なら視聴者の記録も
+                _progress.Checkpoint = 0;
+                _progress.Clears = 0;
+                _progress.Save();
+                if (arg == "all") _viewers.Clear();
+                EnterLobby();
+                return arg == "all" ? "進み具合と視聴者の記録を消しました" : "進み具合を消しました(視聴者の記録は残っています)";
             case "bgm" when arg != "":
                 Bgm.Play(arg);
                 return $"BGM: {arg}";
