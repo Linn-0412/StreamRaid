@@ -15,7 +15,8 @@ public partial class Main : Node3D
 
     public readonly List<Unit> Units = new();
     public Settings Cfg { get; private set; }
-    public bool InputBlocked => (_settings != null && _settings.Open) || (_dialogue != null && _dialogue.Open);
+    public bool InputBlocked => (_settings != null && _settings.Open) || (_dialogue != null && _dialogue.Open) || (_console != null && _console.Open);
+    DevConsole _console;
     public int Floor => _floor;
 
     /// <summary>階が上がるほど雑魚が硬く・強くなる(100 階で HP 約 5.5 倍、攻撃力 約 3 倍)。</summary>
@@ -143,10 +144,17 @@ public partial class Main : Node3D
         Hud.SetLogCorner(Cfg.LogOnRight);
         Sfx.Init(this);
         Sfx.Volume = Cfg.SfxVolume;
+        Bgm.Init(this);
+        Bgm.Volume = Cfg.BgmVolume;
+        // 開発用: デバッグ版だけ F12 でコマンド入力
+        if (OS.IsDebugBuild()) AddChild(_console = new DevConsole());
         EnterLobby();
         // 開発用: --credits-test でエンディングのスタッフロールだけを流す
         if (OS.GetCmdlineUserArgs().Contains("--credits-test"))
+        {
+            Bgm.Play("credits");
             Hud.Credits("しじまの塔をともに登った声", TestChat.Names, null);
+        }
         if (OS.GetCmdlineUserArgs().Contains("--updated")) Hud.Banner($"v{Updater.CurrentVersion} に更新しました", 3f, new Color("8ff0ff"));
         if (!demo) _ = CheckUpdate(false);
     }
@@ -246,6 +254,7 @@ public partial class Main : Node3D
         Hud.SetControls(ControlsText());
         Hud.SetLogCorner(s.LogOnRight);
         Sfx.Volume = s.SfxVolume;
+        Bgm.Volume = s.BgmVolume;
         if (Player != null && IsInstanceValid(Player)) Player.Rename(s.StreamerName);
         // アバターが変わったら配信者を作り直す(同じ場所・同じ HP で)
         if (Player != null && IsInstanceValid(Player) && (s.AvatarPath ?? "") != (_avatarCachePath ?? "") && _avatarOverride == null)
@@ -300,6 +309,7 @@ public partial class Main : Node3D
     void EnterLobby()
     {
         State = Phase.Lobby;
+        Bgm.Play("lobby");
         ClearAll();
         _floor = 0;
         _party.Clear(); _allies.Clear(); _bench.Clear();
@@ -350,6 +360,7 @@ public partial class Main : Node3D
         if (_floor % 5 == 0) { EnterGuardian(theme); return; }
 
         State = Phase.Explore;
+        Bgm.Play($"stratum{theme}");
         _cam.Offset = new Vector3(0, 11, 9.5f);
         float size = 22 + Mathf.Min(8, _floor / 10);
         _map = Dungeon.Build(Level, size, 4 + _floor % 5 + Mathf.Min(4, _floor / 20), theme, _rng);
@@ -373,6 +384,7 @@ public partial class Main : Node3D
     void EnterGuardian(int theme)
     {
         State = Phase.Boss;
+        Bgm.Play(_floor >= 100 ? "final_guardian" : "guardian");
         var def = Story.GuardianAt(_floor);
         _map = Dungeon.Build(Level, 32, 0, theme, _rng);
         PlaceHeroes(new Vector3(0, 0, _map.Half - 4));
@@ -436,8 +448,41 @@ public partial class Main : Node3D
         PlayLines(Story.Ending, () =>
         {
             var names = _participants.Union(_raiders).OrderByDescending(n => _damage.GetValueOrDefault(n)).ToList();
+            Bgm.Play("credits");
             Hud.Credits("しじまの塔をともに登った声", names, () => Finish(true));
         });
+    }
+
+    /// <summary>開発用コマンド(DevConsole)。結果の説明を返す(null ならヘルプを表示)。</summary>
+    public string DevCommand(string cmd, string arg)
+    {
+        switch (cmd)
+        {
+            case "floor" when int.TryParse(arg, out var n) && n >= 1 && n <= 100:
+                _devStart = n;
+                StartRun(n);
+                return $"{n} 階へ";
+            case "god":
+                Player.Invincible = !Player.Invincible;
+                return Player.Invincible ? "無敵: オン" : "無敵: オフ";
+            case "kill":
+                int k = 0;
+                foreach (var u in Units.ToArray())
+                    if (u.Team == Team.Monster && !u.Dead) { u.Damage(u.Hp + 1); k++; }
+                return $"{k} 体を倒しました";
+            case "credits":
+                Bgm.Play("credits");
+                Hud.Credits("しじまの塔をともに登った声", TestChat.Names, null);
+                return "エンドロール";
+            case "win": Finish(true); return "結果発表(到達)";
+            case "lose": Finish(false); return "結果発表(全滅)";
+            case "lobby": EnterLobby(); return "参加受付へ";
+            case "bgm" when arg != "":
+                Bgm.Play(arg);
+                return $"BGM: {arg}";
+            default:
+                return null;
+        }
     }
 
     void Finish(bool win)
@@ -453,6 +498,7 @@ public partial class Main : Node3D
 
     void ShowResult()
     {
+        Bgm.Play("result");
         var lines = new List<(string, Color, int)>();
         var rank = _damage.Where(kv => kv.Key != null).OrderByDescending(kv => kv.Value).ToList();
         if (rank.Count > 0)

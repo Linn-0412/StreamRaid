@@ -199,10 +199,13 @@ public partial class Hud : CanvasLayer
         box.AddChild(new Label { Text = Author.Name, HorizontalAlignment = HorizontalAlignment.Center, LabelSettings = Ls(46, Colors.White, 12) });
         box.AddChild(new Label { Text = $"youtube.com/{Author.Handle}", HorizontalAlignment = HorizontalAlignment.Center, LabelSettings = Ls(30, new Color("c9c3e6"), 8) });
         box.AddChild(new Label { Text = " " });
+        box.AddChild(new Label { Text = "BGM製作", HorizontalAlignment = HorizontalAlignment.Center, LabelSettings = Ls(34, new Color("ffd34d"), 10) });
+        box.AddChild(new Label { Text = Author.Name, HorizontalAlignment = HorizontalAlignment.Center, LabelSettings = Ls(46, Colors.White, 12) });
+        box.AddChild(new Label { Text = " " });
         box.AddChild(new Label { Text = "ありがとう。", HorizontalAlignment = HorizontalAlignment.Center, LabelSettings = Ls(48, new Color("8ff0ff"), 12) });
         layer.AddChild(box);
         AddChild(layer);
-        float height = 520 + names.Count * 58f;
+        float height = 680 + names.Count * 58f;
         float seconds = Mathf.Clamp(8 + names.Count * 0.6f, 10, 60);
         var t = CreateTween();
         t.TweenProperty(box, "position:y", -height, seconds);

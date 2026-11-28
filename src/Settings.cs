@@ -36,6 +36,8 @@ public class Settings
     public bool LogOnRight { get; set; } = false;
     /// <summary>効果音の音量(0〜100)。</summary>
     public int SfxVolume { get; set; } = 70;
+    /// <summary>BGM の音量(0〜100)。</summary>
+    public int BgmVolume { get; set; } = 70;
 
     // ---- 操作(Inputs.Actions の Id → 割り当て。無い操作は最初の割り当て)
     public System.Collections.Generic.Dictionary<string, string> KeyBindings { get; set; } = new();

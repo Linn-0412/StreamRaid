@@ -36,3 +36,7 @@ StreamRaid
   GNU General Public License v3.0(LICENSE を参照)
   改造して配布する場合も、作者表記(りんのゲーム部屋)を残してください。
   ソースコード: https://github.com/Linn-0412/StreamRaid
+
+■ BGM
+  BGM の著作権はりんのゲーム部屋にあります(GPL の対象外)。このゲーム以外での使用は禁止です。
+  このゲームを遊ぶ配信や動画では、ゲーム内の曲をそのまま使って OK です(収益化を含む)。

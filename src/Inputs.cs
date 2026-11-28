@@ -27,18 +27,55 @@ public static class Inputs
     /// <summary>設定にある割り当て(無ければ最初の割り当て)で InputMap を作り直す。</summary>
     public static void Apply(Settings s)
     {
+        _last = s;
+        if (!_watching)
+        {
+            // ゲームパッドを抜き差ししたら割り当てを作り直す
+            _watching = true;
+            Input.Singleton.JoyConnectionChanged += (_, _) => { if (_last != null) Apply(_last); };
+        }
+        var pads = Pads();
         foreach (var a in Actions)
         {
             if (!InputMap.HasAction(a.Id)) InputMap.AddAction(a.Id, 0.3f);
             InputMap.ActionEraseEvents(a.Id);
+            var events = new List<InputEvent>();
             foreach (var code in new[] { KeyOf(s, a), PadOf(s, a) })
             {
                 var e = ToEvent(code);
-                if (e != null) InputMap.ActionAddEvent(a.Id, e);
+                if (e != null) events.Add(e);
             }
-            foreach (var e in Fixed(a.Id)) InputMap.ActionAddEvent(a.Id, e);
+            events.AddRange(Fixed(a.Id));
+            foreach (var e in events)
+            {
+                if (e is InputEventJoypadButton or InputEventJoypadMotion)
+                {
+                    // ゲームパッドの入力は、ゲームパッドと分かっている機器からだけ受け付ける。
+                    // (Arduino などの自作デバイスや仮想コントローラーが軸の値を送り続けると、勝手に移動してしまうため)
+                    foreach (var id in pads)
+                    {
+                        var d = (InputEvent)e.Duplicate();
+                        d.Device = id;
+                        InputMap.ActionAddEvent(a.Id, d);
+                    }
+                }
+                else InputMap.ActionAddEvent(a.Id, e);
+            }
         }
     }
+
+    static Settings _last;
+    static bool _watching;
+
+    /// <summary>つながっているゲームパッド(Godot がゲームパッドとして知っている機器だけ)。</summary>
+    public static List<int> Pads()
+    {
+        var list = new List<int>();
+        foreach (var id in Input.GetConnectedJoypads()) if (Input.IsJoyKnown(id)) list.Add(id);
+        return list;
+    }
+
+    public static bool IsPad(int device) => Input.IsJoyKnown(device);
 
     public static string KeyOf(Settings s, Action a) => s.KeyBindings != null && s.KeyBindings.TryGetValue(a.Id, out var v) ? v : a.Key;
     public static string PadOf(Settings s, Action a) => s.PadBindings != null && s.PadBindings.TryGetValue(a.Id, out var v) ? v : a.Pad;
@@ -99,6 +136,7 @@ public static class Inputs
                 return "M:" + (int)m.ButtonIndex;
             return null;
         }
+        if (!IsPad(e.Device)) return null; // ゲームパッドではない機器は無視
         if (e is InputEventJoypadButton { Pressed: true } b) return "B:" + (int)b.ButtonIndex;
         if (e is InputEventJoypadMotion j && Mathf.Abs(j.AxisValue) > 0.6f) return $"A:{(int)j.Axis}:{(j.AxisValue > 0 ? 1 : -1)}";
         return null;

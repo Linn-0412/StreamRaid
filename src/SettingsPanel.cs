@@ -43,7 +43,7 @@ public partial class SettingsPanel : CanvasLayer
     // その他
     CheckButton _testKeys;
     OptionButton _logCorner;
-    HSlider _sfx;
+    HSlider _sfx, _bgm;
     Label _updateLabel;
     Button _applyUpdate;
 
@@ -301,6 +301,8 @@ public partial class SettingsPanel : CanvasLayer
         box.AddChild(Row("バトルログの位置", _logCorner, "配信者の立ち絵を置かない方を選んでください。左下・右下には番人の攻撃や予兆を出さないようにしています"));
         _sfx = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, CustomMinimumSize = new Vector2(320, 32) };
         box.AddChild(Row("効果音の音量", _sfx, "番人の予兆は種類ごとに違う音が鳴ります(0 で消音)"));
+        _bgm = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, CustomMinimumSize = new Vector2(320, 32) };
+        box.AddChild(Row("BGM の音量", _bgm, "話し声のじゃまにならない大きさにしてあります(0 で消音)"));
         box.AddChild(Note("配信に映したくない場合はオフにしてください。キー自体はオフでも使えます。"));
 
         box.AddChild(Caption("バージョン・アップデート"));
@@ -396,6 +398,7 @@ public partial class SettingsPanel : CanvasLayer
         RefreshBindings();
         _logCorner.Selected = _s.LogOnRight ? 1 : 0;
         _sfx.Value = _s.SfxVolume;
+        _bgm.Value = _s.BgmVolume;
     }
 
     void Apply()
@@ -424,6 +427,7 @@ public partial class SettingsPanel : CanvasLayer
         _s.PadBindings = new System.Collections.Generic.Dictionary<string, string>(_pads);
         _s.LogOnRight = _logCorner.Selected == 1;
         _s.SfxVolume = (int)_sfx.Value;
+        _s.BgmVolume = (int)_bgm.Value;
         _s.Save();
         Applied?.Invoke(_s);
         Show(false);
